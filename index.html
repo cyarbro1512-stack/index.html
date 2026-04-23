@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golf Stats v2</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.25rem;
+      --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+      --color-bg:#f7f6f2; --color-surface:#f9f8f5; --color-surface-2:#fbfbf9; --color-surface-offset:#f3f0ec;
+      --color-border:#d4d1ca; --color-divider:#dcd9d5; --color-text:#28251d; --color-text-muted:#6d6a63;
+      --color-text-faint:#9c9991; --color-text-inverse:#f9f8f4; --color-primary:#01696f; --color-primary-hover:#0c4e54;
+      --color-success:#437a22; --color-warning:#964219; --color-error:#a13544; --radius-sm:0.375rem; --radius-md:0.75rem;
+      --radius-lg:1rem; --radius-full:9999px; --shadow-sm:0 1px 2px rgba(26,23,18,.06); --shadow-md:0 8px 24px rgba(26,23,18,.08);
+      --font-body:'Satoshi', Inter, sans-serif;
+    }
+    [data-theme="dark"] {
+      --color-bg:#171614; --color-surface:#1c1b19; --color-surface-2:#201f1d; --color-surface-offset:#22211f;
+      --color-border:#393836; --color-divider:#262523; --color-text:#e1dfdb; --color-text-muted:#adaaa4;
+      --color-text-faint:#7f7c76; --color-text-inverse:#1c1b19; --color-primary:#4f98a3; --color-primary-hover:#227f8b;
+      --color-success:#6daa45; --color-warning:#e8af34; --color-error:#dd6974; --shadow-sm:0 1px 2px rgba(0,0,0,.25); --shadow-md:0 12px 32px rgba(0,0,0,.35);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font-body);font-size:var(--text-base);background:var(--color-bg);color:var(--color-text);min-height:100dvh}
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer;border:none;background:none}
+    table{width:100%;border-collapse:collapse}
+    .app{display:grid;grid-template-rows:auto 1fr auto;min-height:100dvh;max-width:500px;margin:0 auto}
+    .topbar{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--color-bg) 92%, transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--color-divider);padding:var(--space-4)}
+    .brand{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3)}
+    .brand-left{display:flex;align-items:center;gap:var(--space-3)}
+    .logo{width:40px;height:40px;border-radius:14px;background:var(--color-primary);display:grid;place-items:center;color:var(--color-text-inverse)}
+    .logo svg{width:24px;height:24px}
+    h1{font-size:var(--text-lg);line-height:1.1} h2{font-size:var(--text-xl);line-height:1.05}
+    .muted{font-size:var(--text-sm);color:var(--color-text-muted)}
+    .theme-btn{width:44px;height:44px;border-radius:14px;background:var(--color-surface);border:1px solid color-mix(in oklab,var(--color-text) 10%, transparent)}
+    .main{padding:var(--space-4) var(--space-4) calc(var(--space-12) + 76px);display:grid;gap:var(--space-4)}
+    .view{display:none;gap:var(--space-4)} .view.active{display:grid}
+    .card{background:var(--color-surface);border:1px solid color-mix(in oklab,var(--color-text) 10%, transparent);border-radius:var(--radius-lg);padding:var(--space-4);box-shadow:var(--shadow-sm)}
+    .hero{background:linear-gradient(180deg,color-mix(in oklab,var(--color-primary) 10%, var(--color-surface)) 0%, var(--color-surface) 100%)}
+    .section-title,.row{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3)}
+    .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+    .stat{padding:var(--space-3);background:var(--color-surface-2);border:1px solid color-mix(in oklab,var(--color-text) 8%, transparent);border-radius:var(--radius-md)}
+    .stat-label{font-size:var(--text-xs);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em}
+    .stat-value{font-size:var(--text-lg);font-weight:700;margin-top:var(--space-1);font-variant-numeric:tabular-nums lining-nums}
+    .list{display:grid;gap:var(--space-3)}
+    .item{padding:var(--space-4);border-radius:var(--radius-lg);background:var(--color-surface);border:1px solid color-mix(in oklab,var(--color-text) 10%, transparent);display:grid;gap:var(--space-2)}
+    .pill{display:inline-flex;align-items:center;padding:.35rem .65rem;border-radius:999px;font-size:var(--text-xs);font-weight:700}
+    .good{background:color-mix(in oklab,var(--color-success) 15%, var(--color-surface));color:var(--color-success)}
+    .warn{background:color-mix(in oklab,var(--color-warning) 16%, var(--color-surface));color:var(--color-warning)}
+    .bad{background:color-mix(in oklab,var(--color-error) 14%, var(--color-surface));color:var(--color-error)}
+    .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(500px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:var(--space-2);padding:var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));background:color-mix(in oklab,var(--color-bg) 94%, transparent);backdrop-filter:blur(16px);border-top:1px solid var(--color-divider)}
+    .nav button{min-height:56px;border-radius:18px;font-size:var(--text-xs);display:grid;place-items:center;color:var(--color-text-muted)}
+    .nav button.active{background:var(--color-primary);color:var(--color-text-inverse)}
+    .chip-row,.segmented,.toolbar{display:flex;gap:var(--space-2);flex-wrap:wrap}
+    .chip,.segment,.secondary{padding:.7rem .9rem;border-radius:999px;background:var(--color-surface);border:1px solid color-mix(in oklab,var(--color-text) 10%, transparent);font-size:var(--text-sm)}
+    .segment.active,.chip.active{background:var(--color-primary);color:var(--color-text-inverse);border-color:transparent}
+    .form-grid,.field{display:grid;gap:var(--space-2)}
+    .field input,.field select,.field textarea{min-height:48px;border-radius:14px;border:1px solid var(--color-border);background:var(--color-surface-2);padding:.85rem .95rem}
+    .field label{font-size:var(--text-sm);font-weight:600}
+    .stepper{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:var(--space-2)}
+    .stepper button,.icon-btn{height:44px;border-radius:14px;background:var(--color-surface-2);border:1px solid var(--color-border)}
+    .stepper-value{text-align:center;font-weight:700}
+    .cta-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+    .cta{min-height:52px;padding:.95rem 1rem;border-radius:16px;background:var(--color-primary);color:var(--color-text-inverse);font-weight:700}
+    .note{padding:var(--space-3);border-radius:var(--radius-md);background:var(--color-surface-offset);font-size:var(--text-sm);color:var(--color-text-muted)}
+    .table-wrap{overflow:auto}
+    th,td{padding:.75rem .5rem;text-align:left;border-bottom:1px solid var(--color-divider);font-size:var(--text-sm);white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
+    th{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-muted)}
+    canvas{width:100%!important;height:220px!important}
+    .hidden{display:none!important}
+    @media (min-width: 800px){
+      .app{max-width:1160px;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr}
+      .topbar{grid-column:1/-1}
+      .nav{position:sticky;top:86px;left:auto;transform:none;width:auto;grid-template-columns:1fr;border-top:none;border-right:1px solid var(--color-divider);height:calc(100dvh - 86px);align-self:start}
+      .main{padding:var(--space-6)}
+      .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h12"/><path d="M12 5v14"/><path d="M12 5c3.2 1.1 5 2.2 6 3.3-2.2.5-4.2 1.1-6 2.2"/></svg></div>
+        <div>
+          <h1>Golf Stats v2</h1>
+          <div class="muted">Saved rounds, editing, and course history</div>
+        </div>
+      </div>
+      <button class="theme-btn" data-theme-toggle aria-label="Toggle theme">◐</button>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="active" data-route="dashboard">Home</button>
+    <button data-route="courses">Courses</button>
+    <button data-route="rounds">Rounds</button>
+    <button data-route="entry">Entry</button>
+    <button data-route="insights">Insights</button>
+  </nav>
+
+  <main class="main">
+    <section class="view active" id="dashboard-view">
+      <div><h2>Dashboard</h2><p class="muted">Overall trends plus quick links back into saved rounds.</p></div>
+      <div class="card hero">
+        <div class="section-title"><strong>Snapshot</strong><span class="pill warn" id="snapshotBadge"></span></div>
+        <div class="stats-grid" id="snapshotStats"></div>
+      </div>
+      <div class="card">
+        <div class="section-title"><strong>Scoring trend</strong><span class="muted">Most recent rounds</span></div>
+        <canvas id="scoreTrend"></canvas>
+      </div>
+      <div class="card">
+        <div class="section-title"><strong>Data mode</strong><span class="muted">Keep or remove sample data</span></div>
+        <div class="toolbar">
+          <button class="secondary" id="seedMockBtn">Reload mock data</button>
+          <button class="secondary" id="clearUserBtn">Clear saved real rounds</button>
+          <button class="secondary" id="clearAllBtn">Remove everything</button>
+        </div>
+        <div class="note">Mock data is only for testing the UI. You can wipe it later and keep the same app structure for real rounds.</div>
+      </div>
+    </section>
+
+    <section class="view" id="courses-view">
+      <div><h2>Courses</h2><p class="muted">Course-specific averages, round history, and hardest holes.</p></div>
+      <div class="list" id="coursesList"></div>
+    </section>
+
+    <section class="view" id="course-detail-view">
+      <div class="row"><div><h2 id="courseTitle">Course detail</h2><p class="muted" id="courseSub"></p></div><button class="secondary" id="backCoursesBtn">Back</button></div>
+      <div class="card"><div class="stats-grid" id="courseStats"></div></div>
+      <div class="card"><div class="section-title"><strong>Round history</strong><span class="muted" id="courseHistoryCount"></span></div><div class="list" id="courseRoundList"></div></div>
+      <div class="card"><div class="section-title"><strong>Hole averages</strong><span class="muted">By repeated rounds</span></div><div class="table-wrap"><table><thead><tr><th>Hole</th><th>Par</th><th>Avg</th><th>Best</th><th>Putts</th><th>GIR</th><th>FIR</th><th>Pen</th></tr></thead><tbody id="courseHoleRows"></tbody></table></div></div>
+    </section>
+
+    <section class="view" id="rounds-view">
+      <div><h2>Saved rounds</h2><p class="muted">Resume unfinished rounds or edit completed ones.</p></div>
+      <div class="toolbar"><button class="secondary" id="startRoundBtn">Start new round</button></div>
+      <div class="list" id="roundsList"></div>
+    </section>
+
+    <section class="view" id="entry-view">
+      <div><h2 id="entryTitle">New round</h2><p class="muted">Fast phone entry now, larger-screen review later.</p></div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field"><label for="entryCourse">Course</label><select id="entryCourse"></select></div>
+          <div class="field"><label for="entryTee">Tee</label><input id="entryTee" type="text"></div>
+          <div class="field"><label for="entryDate">Date</label><input id="entryDate" type="date"></div>
+          <div class="field"><label for="entryNotes">Notes</label><textarea id="entryNotes" rows="3" placeholder="Wind, swing thoughts, anything you want later..."></textarea></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><strong>Hole entry</strong><span class="muted">Hole <span id="entryHoleLabel">1</span> of 18</span></div>
+        <div class="stats-grid">
+          <div class="field"><label>Score</label><div class="stepper"><button data-step="score" data-dir="-1">−</button><div class="stepper-value" id="scoreVal">4</div><button data-step="score" data-dir="1">+</button></div></div>
+          <div class="field"><label>Putts</label><div class="stepper"><button data-step="putts" data-dir="-1">−</button><div class="stepper-value" id="puttsVal">2</div><button data-step="putts" data-dir="1">+</button></div></div>
+          <div class="field"><label>Penalties</label><div class="stepper"><button data-step="penalties" data-dir="-1">−</button><div class="stepper-value" id="penaltiesVal">0</div><button data-step="penalties" data-dir="1">+</button></div></div>
+          <div class="field"><label>Bunkers</label><div class="stepper"><button data-step="bunkers" data-dir="-1">−</button><div class="stepper-value" id="bunkersVal">0</div><button data-step="bunkers" data-dir="1">+</button></div></div>
+        </div>
+        <div class="field" style="margin-top:1rem"><label>Fairway in regulation</label><div class="segmented" data-key="fir"><button class="segment active" data-value="yes">Yes</button><button class="segment" data-value="no">No</button><button class="segment" data-value="na">N/A</button></div></div>
+        <div class="field" style="margin-top:1rem"><label>Green in regulation</label><div class="segmented" data-key="gir"><button class="segment" data-value="yes">Yes</button><button class="segment active" data-value="no">No</button></div></div>
+        <div class="field" style="margin-top:1rem"><label>Fairway miss</label><div class="segmented" data-key="fairwayMiss"><button class="segment active" data-value="left">Left</button><button class="segment" data-value="right">Right</button><button class="segment" data-value="none">None</button></div></div>
+        <div class="field" style="margin-top:1rem"><label>Green miss</label><div class="segmented" data-key="greenMiss"><button class="segment active" data-value="short">Short</button><button class="segment" data-value="long">Long</button><button class="segment" data-value="left">Left</button><button class="segment" data-value="right">Right</button></div></div>
+        <div class="cta-row" style="margin-top:1rem">
+          <button class="secondary" id="prevHoleBtn">Previous hole</button>
+          <button class="cta" id="nextHoleBtn">Save hole</button>
+        </div>
+        <div class="cta-row" style="margin-top:1rem">
+          <button class="secondary" id="saveDraftBtn">Save draft</button>
+          <button class="cta" id="finishRoundBtn">Finish round</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title"><strong>Round preview</strong><span class="muted">Updates as you save</span></div>
+        <div class="stats-grid" id="entryPreview"></div>
+      </div>
+    </section>
+
+    <section class="view" id="round-detail-view">
+      <div class="row"><div><h2 id="roundDetailTitle">Round summary</h2><p class="muted" id="roundDetailSub"></p></div><button class="secondary" id="backRoundsBtn">Back</button></div>
+      <div class="card"><div class="stats-grid" id="roundDetailStats"></div></div>
+      <div class="card"><div class="section-title"><strong>Hole-by-hole</strong><span class="muted">Tap edit to reopen in Entry</span></div><div class="list" id="roundHoleList"></div></div>
+    </section>
+
+    <section class="view" id="insights-view">
+      <div><h2>Insights</h2><p class="muted">Patterns across courses, holes, and saved rounds.</p></div>
+      <div class="list" id="insightList"></div>
+      <div class="card"><div class="section-title"><strong>Schema</strong><span class="muted">Future-ready for GitHub and Railway</span></div><div class="table-wrap"><table><thead><tr><th>Entity</th><th>Fields</th></tr></thead><tbody id="schemaRows"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+<script>
+const STORAGE_KEY = 'golf-stats-v2-store';
+const seedData = {
+  courses: [
+    { id:'c1', name:'Lake Jovita South', city:'Dade City', state:'FL', tee:'White', rating:71.4, slope:129, holes:[4,4,3,5,4,4,3,5,4,4,5,3,4,4,5,4,3,4] },
+    { id:'c2', name:'TPC Tampa Bay', city:'Lutz', state:'FL', tee:'White', rating:72.2, slope:134, holes:[4,5,3,4,4,4,5,3,4,4,4,5,3,4,4,5,3,4] },
+    { id:'c3', name:'Plantation Palms', city:'Land O\' Lakes', state:'FL', tee:'White', rating:69.8, slope:123, holes:[4,4,3,5,4,4,3,5,4,4,4,5,3,4,4,5,3,4] },
+    { id:'c4', name:'Innisbrook Copperhead', city:'Palm Harbor', state:'FL', tee:'White', rating:73.1, slope:137, holes:[4,5,4,3,4,4,4,3,5,4,4,5,3,4,4,5,3,4] },
+    { id:'c5', name:'Brooksville Country Club', city:'Brooksville', state:'FL', tee:'White', rating:68.9, slope:119, holes:[4,4,3,5,4,4,3,5,4,4,4,5,3,4,4,5,3,4] }
+  ],
+  rounds: [
+    { id:'r1', courseId:'c1', date:'2026-04-20', tee:'White', notes:'Mock round', status:'complete', holes:[{score:5,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'left',greenMiss:'short'},{score:5,putts:2,penalties:1,bunkers:0,fir:'no',gir:'no',fairwayMiss:'right',greenMiss:'left'},{score:3,putts:2,penalties:0,bunkers:0,fir:'na',gir:'yes',fairwayMiss:'none',greenMiss:'none'},{score:6,putts:2,penalties:0,bunkers:1,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'right'},{score:5,putts:2,penalties:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'short'},{score:5,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'long'},{score:3,putts:2,penalties:0,bunkers:0,fir:'na',gir:'yes',fairwayMiss:'none',greenMiss:'none'},{score:6,putts:3,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'short'},{score:5,putts:2,penalties:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'right',greenMiss:'right'},{score:5,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'left'},{score:6,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'long'},{score:3,putts:1,penalties:0,bunkers:0,fir:'na',gir:'yes',fairwayMiss:'none',greenMiss:'none'},{score:5,putts:2,penalties:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'left'},{score:4,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'yes',fairwayMiss:'none',greenMiss:'none'},{score:6,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'none',greenMiss:'short'},{score:5,putts:2,penalties:1,bunkers:0,fir:'no',gir:'no',fairwayMiss:'right',greenMiss:'right'},{score:3,putts:1,penalties:0,bunkers:0,fir:'na',gir:'yes',fairwayMiss:'none',greenMiss:'none'},{score:5,putts:1,penalties:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'left'}] },
+    { id:'r2', courseId:'c1', date:'2026-04-05', tee:'White', notes:'Mock round', status:'complete', holes:[6,5,4,6,6,5,3,7,5,5,6,4,5,5,7,5,3,5].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:s===7?1:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'short'})) },
+    { id:'r3', courseId:'c1', date:'2026-03-22', tee:'White', notes:'Mock round', status:'complete', holes:[5,4,3,5,5,5,3,5,5,4,5,3,5,4,6,5,3,5].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'none',greenMiss:'long'})) },
+    { id:'r4', courseId:'c1', date:'2026-02-18', tee:'White', notes:'Mock round', status:'complete', holes:[5,5,3,6,5,5,3,6,5,5,5,3,5,4,6,5,3,6].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'right',greenMiss:'right'})) },
+    { id:'r5', courseId:'c1', date:'2026-01-27', tee:'White', notes:'Mock round', status:'complete', holes:[4,4,3,5,5,4,3,5,4,4,5,3,5,4,6,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'none',greenMiss:'none'})) },
+    { id:'r6', courseId:'c2', date:'2026-04-12', tee:'White', notes:'Mock round', status:'complete', holes:[5,6,3,5,5,5,6,4,5,5,5,6,3,5,5,6,4,6].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:s===4?1:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'short'})) },
+    { id:'r7', courseId:'c2', date:'2026-03-09', tee:'White', notes:'Mock round', status:'complete', holes:[5,5,3,5,5,4,6,3,5,5,5,5,3,5,4,6,3,5].map(s=>({score:s,putts:2,penalties:s===6?1:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'right',greenMiss:'left'})) },
+    { id:'r8', courseId:'c2', date:'2026-02-11', tee:'White', notes:'Mock round', status:'complete', holes:[5,6,4,5,5,5,6,4,5,6,5,6,3,5,5,6,3,6].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'long'})) },
+    { id:'r9', courseId:'c2', date:'2026-01-14', tee:'White', notes:'Mock round', status:'complete', holes:[5,5,3,4,5,4,5,3,5,5,5,5,3,5,4,6,3,5].map(s=>({score:s,putts:2,penalties:s===6?1:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'none',greenMiss:'none'})) },
+    { id:'r10', courseId:'c3', date:'2026-04-19', tee:'White', notes:'Mock round', status:'complete', holes:[4,5,3,5,4,4,3,5,4,4,4,5,3,5,4,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'none',greenMiss:'none'})) },
+    { id:'r11', courseId:'c3', date:'2026-03-30', tee:'White', notes:'Mock round', status:'complete', holes:[5,4,3,5,5,4,3,5,4,4,5,5,3,4,4,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'left',greenMiss:'short'})) },
+    { id:'r12', courseId:'c3', date:'2026-02-25', tee:'White', notes:'Mock round', status:'complete', holes:[5,5,3,6,4,5,3,6,4,5,4,5,3,4,5,5,3,4].map(s=>({score:s,putts:2,penalties:s===6?1:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'right',greenMiss:'right'})) },
+    { id:'r13', courseId:'c3', date:'2026-01-30', tee:'White', notes:'Mock round', status:'complete', holes:[4,4,3,5,4,4,3,5,4,4,4,5,3,4,4,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'yes',fairwayMiss:'none',greenMiss:'none'})) },
+    { id:'r14', courseId:'c4', date:'2026-04-08', tee:'White', notes:'Mock round', status:'complete', holes:[5,6,5,3,5,5,5,4,6,5,5,6,3,5,5,6,4,6].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:s===4?1:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'short'})) },
+    { id:'r15', courseId:'c4', date:'2026-03-01', tee:'White', notes:'Mock round', status:'complete', holes:[6,6,5,4,5,5,5,4,6,5,5,6,4,5,5,6,4,6].map(s=>({score:s,putts:2,penalties:s>=6?1:0,bunkers:1,fir:'no',gir:'no',fairwayMiss:'right',greenMiss:'right'})) },
+    { id:'r16', courseId:'c4', date:'2026-01-19', tee:'White', notes:'Mock round', status:'complete', holes:[5,6,4,3,5,5,5,3,6,5,5,6,3,5,5,6,4,5].map(s=>({score:s,putts:2,penalties:s===6?1:0,bunkers:0,fir:'no',gir:'no',fairwayMiss:'left',greenMiss:'long'})) },
+    { id:'r17', courseId:'c5', date:'2026-04-16', tee:'White', notes:'Mock round', status:'complete', holes:[4,4,3,5,4,4,3,5,4,4,4,5,3,4,4,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:'yes',fairwayMiss:'none',greenMiss:'none'})) },
+    { id:'r18', courseId:'c5', date:'2026-03-18', tee:'White', notes:'Mock round', status:'complete', holes:[5,4,3,5,4,4,3,5,4,4,5,5,3,4,4,5,3,4].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'none',greenMiss:'short'})) },
+    { id:'r19', courseId:'c5', date:'2026-02-09', tee:'White', notes:'Mock round', status:'complete', holes:[4,4,3,5,4,4,3,5,4,4,4,5,3,5,4,5,3,5].map(s=>({score:s,putts:2,penalties:0,bunkers:0,fir:'yes',gir:s<=4?'yes':'no',fairwayMiss:'left',greenMiss:'left'})) },
+    { id:'r20', courseId:'c5', date:'2026-01-08', tee:'White', notes:'Mock round', status:'complete', holes:[5,5,3,5,4,5,3,5,4,4,5,5,3,4,4,5,3,4].map(s=>({score:s,putts:2,penalties:s===5?0:1,bunkers:0,fir:'yes',gir:'no',fairwayMiss:'right',greenMiss:'long'})) }
+  ],
+  clubs: [
+    {name:'Driver', carry:244, total:261, longest:279, shortest:221, shots:41},
+    {name:'3 Wood', carry:221, total:236, longest:248, shortest:204, shots:18},
+    {name:'5 Iron', carry:179, total:186, longest:194, shortest:166, shots:24},
+    {name:'7 Iron', carry:164, total:170, longest:178, shortest:151, shots:37},
+    {name:'9 Iron', carry:142, total:147, longest:155, shortest:131, shots:29},
+    {name:'PW', carry:126, total:131, longest:138, shortest:116, shots:33},
+    {name:'SW', carry:86, total:89, longest:98, shortest:71, shots:22}
+  ]
+};
+
+const state = {
+  store: loadStore(),
+  route: 'dashboard',
+  selectedCourseId: null,
+  selectedRoundId: null,
+  editingRoundId: null,
+  chart: null,
+  entryHoleIndex: 0
+};
+
+function deepClone(x){ return JSON.parse(JSON.stringify(x)); }
+function loadStore(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  } catch(e) {}
+  const seeded = deepClone(seedData);
+  seeded.meta = { hasMockData:true };
+  return seeded;
+}
+function saveStore(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.store)); }
+function avg(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function pct(n,d){ return d ? 100*n/d : 0; }
+function courseMap(){ return Object.fromEntries(state.store.courses.map(c => [c.id, c])); }
+function sortedRounds(){ return [...state.store.rounds].sort((a,b)=>new Date(b.date)-new Date(a.date)); }
+function roundSummary(round){
+  const course = courseMap()[round.courseId];
+  const pars = course.holes;
+  const total = round.holes.reduce((s,h)=>s + (h.score || 0), 0);
+  const putts = round.holes.reduce((s,h)=>s + (h.putts || 0), 0);
+  const penalties = round.holes.reduce((s,h)=>s + (h.penalties || 0), 0);
+  const firOpp = pars.filter(p=>p>3).length;
+  const fir = round.holes.filter((h,i)=>pars[i]>3 && h.fir==='yes').length;
+  const gir = round.holes.filter(h=>h.gir==='yes').length;
+  return { total, putts, penalties, fir, firOpp, gir, girOpp:18, course };
+}
+function emptyHole(par){
+  return { score:par, putts:2, penalties:0, bunkers:0, fir:par>3?'yes':'na', gir:'no', fairwayMiss:'none', greenMiss:'short' };
+}
+function newRound(courseId){
+  const course = courseMap()[courseId];
+  return {
+    id:'u'+Date.now(),
+    courseId,
+    date:new Date().toISOString().slice(0,10),
+    tee:course.tee,
+    notes:'',
+    status:'in-progress',
+    holes:course.holes.map(emptyHole)
+  };
+}
+function setRoute(route){
+  state.route = route;
+  const views = {
+    dashboard:'dashboard-view', courses:'courses-view', 'course-detail':'course-detail-view', rounds:'rounds-view', entry:'entry-view', 'round-detail':'round-detail-view', insights:'insights-view'
+  };
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(views[route]).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.route===route));
+}
+function statCard(label,value,foot=''){ return `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}</div>${foot?`<div class="muted" style="margin-top:.25rem">${foot}</div>`:''}</div>`; }
+
+function renderDashboard(){
+  const rounds = sortedRounds();
+  const completed = rounds.filter(r=>r.status==='complete');
+  const summaries = completed.map(roundSummary);
+  const avgScore = avg(summaries.map(s=>s.total));
+  const avgPutts = avg(summaries.map(s=>s.putts));
+  const penalties = avg(summaries.map(s=>s.penalties));
+  const firPct = pct(summaries.reduce((s,r)=>s+r.fir,0), summaries.reduce((s,r)=>s+r.firOpp,0));
+  const girPct = pct(summaries.reduce((s,r)=>s+r.gir,0), summaries.reduce((s,r)=>s+r.girOpp,0));
+  document.getElementById('snapshotBadge').textContent = `${completed.length} completed rounds`;
+  document.getElementById('snapshotStats').innerHTML = [
+    statCard('Avg score', avgScore.toFixed(1),'All saved rounds'),
+    statCard('FIR %', `${firPct.toFixed(0)}%`,'Fairways hit'),
+    statCard('GIR %', `${girPct.toFixed(0)}%`,'Greens hit'),
+    statCard('Avg putts', avgPutts.toFixed(1),'Per round'),
+    statCard('Penalties', penalties.toFixed(1),'Per round'),
+    statCard('Draft rounds', rounds.filter(r=>r.status!=='complete').length,'Resume later')
+  ].join('');
+  renderTrendChart(completed);
+}
+
+function renderTrendChart(rounds){
+  const ctx = document.getElementById('scoreTrend');
+  const latest = rounds.slice(0,12).reverse();
+  const labels = latest.map(r=>`${courseMap()[r.courseId].name.split(' ')[0]} ${r.date.slice(5)}`);
+  const scores = latest.map(r=>roundSummary(r).total);
+  const rolling = scores.map((_,i)=>avg(scores.slice(Math.max(0,i-2),i+1)));
+  if(state.chart) state.chart.destroy();
+  state.chart = new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Round',data:scores,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim(),borderWidth:3,tension:.3},{label:'3-round avg',data:rolling,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--color-warning').trim(),borderDash:[6,4],borderWidth:2,tension:.3}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:getComputedStyle(document.documentElement).getPropertyValue('--color-text').trim()}}},scales:{x:{ticks:{color:getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim()}},y:{ticks:{color:getComputedStyle(document.documentElement).getPropertyValue('--color-text-muted').trim()}}}}});
+}
+
+function analyticsByCourse(courseId){
+  const rounds = sortedRounds().filter(r=>r.courseId===courseId && r.status==='complete');
+  const course = courseMap()[courseId];
+  const sums = rounds.map(roundSummary);
+  const holeRows = course.holes.map((par,idx)=>{
+    const hs = rounds.map(r=>r.holes[idx]);
+    return {
+      hole: idx+1,
+      par,
+      avgScore: avg(hs.map(h=>h.score)),
+      best: Math.min(...hs.map(h=>h.score)),
+      putts: avg(hs.map(h=>h.putts)),
+      gir: pct(hs.filter(h=>h.gir==='yes').length, hs.length),
+      fir: par>3 ? pct(hs.filter(h=>h.fir==='yes').length, hs.length) : 0,
+      pen: avg(hs.map(h=>h.penalties)),
+      diff: avg(hs.map(h=>h.score)) - par
+    };
+  });
+  return {
+    course,
+    rounds,
+    avgScore: avg(sums.map(s=>s.total)),
+    bestScore: sums.length ? Math.min(...sums.map(s=>s.total)) : 0,
+    worstScore: sums.length ? Math.max(...sums.map(s=>s.total)) : 0,
+    avgPutts: avg(sums.map(s=>s.putts)),
+    penalties: avg(sums.map(s=>s.penalties)),
+    firPct: pct(sums.reduce((s,r)=>s+r.fir,0), sums.reduce((s,r)=>s+r.firOpp,0)),
+    girPct: pct(sums.reduce((s,r)=>s+r.gir,0), sums.reduce((s,r)=>s+r.girOpp,0)),
+    holes: holeRows
+  };
+}
+
+function renderCourses(){
+  const wrap = document.getElementById('coursesList');
+  wrap.innerHTML = state.store.courses.map(c=>{
+    const a = analyticsByCourse(c.id);
+    return `<button class="item" data-course-id="${c.id}"><div class="row"><strong>${c.name}</strong><span class="pill ${a.avgScore && a.avgScore<88?'good':a.avgScore<93?'warn':'bad'}">${a.avgScore?a.avgScore.toFixed(1):'—'} avg</span></div><div class="muted">${c.city}, ${c.state} · ${a.rounds.length} rounds · Rating ${c.rating}</div><div class="stats-grid">${statCard('Best', a.bestScore||'—')}${statCard('Worst', a.worstScore||'—')}${statCard('FIR', a.firPct?`${a.firPct.toFixed(0)}%`:'—')}${statCard('GIR', a.girPct?`${a.girPct.toFixed(0)}%`:'—')}</div></button>`;
+  }).join('');
+  wrap.querySelectorAll('[data-course-id]').forEach(btn=>btn.onclick=()=>showCourse(btn.dataset.courseId));
+}
+
+function showCourse(courseId){
+  state.selectedCourseId = courseId;
+  const a = analyticsByCourse(courseId);
+  document.getElementById('courseTitle').textContent = a.course.name;
+  document.getElementById('courseSub').textContent = `${a.course.city}, ${a.course.state} · ${a.course.tee} tees · ${a.rounds.length} saved rounds`;
+  document.getElementById('courseHistoryCount').textContent = `${a.rounds.length} rounds`;
+  document.getElementById('courseStats').innerHTML = [
+    statCard('Avg score', a.avgScore.toFixed(1)), statCard('Best', a.bestScore), statCard('Worst', a.worstScore), statCard('Putts', a.avgPutts.toFixed(1)), statCard('FIR', `${a.firPct.toFixed(0)}%`), statCard('GIR', `${a.girPct.toFixed(0)}%`), statCard('Penalties', a.penalties.toFixed(1)), statCard('Hardest hole', a.holes.sort((x,y)=>y.diff-x.diff)[0]?.hole || '—')
+  ].join('');
+  document.getElementById('courseRoundList').innerHTML = a.rounds.map(r=>{const s=roundSummary(r); return `<button class="item" data-round-id="${r.id}"><div class="row"><strong>${r.date}</strong><span class="pill ${s.total<=a.avgScore?'good':'warn'}">${s.total}</span></div><div class="muted">Putts ${s.putts} · Penalties ${s.penalties} · FIR ${s.fir}/${s.firOpp} · GIR ${s.gir}/18</div></button>`;}).join('');
+  document.getElementById('courseRoundList').querySelectorAll('[data-round-id]').forEach(btn=>btn.onclick=()=>showRound(btn.dataset.roundId));
+  document.getElementById('courseHoleRows').innerHTML = analyticsByCourse(courseId).holes.map(h=>`<tr><td>${h.hole}${h.diff>0.7?' 🔥':''}</td><td>${h.par}</td><td>${h.avgScore.toFixed(2)}</td><td>${h.best}</td><td>${h.putts.toFixed(1)}</td><td>${h.gir.toFixed(0)}%</td><td>${h.par>3?`${h.fir.toFixed(0)}%`:'—'}</td><td>${h.pen.toFixed(1)}</td></tr>`).join('');
+  setRoute('course-detail');
+}
+
+function renderRounds(){
+  const rounds = sortedRounds();
+  document.getElementById('roundsList').innerHTML = rounds.map(r=>{
+    const s = roundSummary(r); const course = courseMap()[r.courseId];
+    return `<div class="item"><div class="row"><strong>${course.name}</strong><span class="pill ${r.status==='complete'?'good':'warn'}">${r.status}</span></div><div class="muted">${r.date} · ${course.tee} tees · Score ${s.total}</div><div class="toolbar"><button class="secondary" data-open-round="${r.id}">View</button><button class="secondary" data-edit-round="${r.id}">${r.status==='complete'?'Edit':'Resume'}</button></div></div>`;
+  }).join('');
+  document.querySelectorAll('[data-open-round]').forEach(btn=>btn.onclick=()=>showRound(btn.dataset.openRound));
+  document.querySelectorAll('[data-edit-round]').forEach(btn=>btn.onclick=()=>editRound(btn.dataset.editRound));
+}
+
+function showRound(roundId){
+  state.selectedRoundId = roundId;
+  const round = state.store.rounds.find(r=>r.id===roundId);
+  const s = roundSummary(round); const course = courseMap()[round.courseId];
+  document.getElementById('roundDetailTitle').textContent = `${course.name} · ${round.date}`;
+  document.getElementById('roundDetailSub').textContent = `${round.status} · ${round.notes || 'No notes yet'}`;
+  document.getElementById('roundDetailStats').innerHTML = [statCard('Score', s.total), statCard('Putts', s.putts), statCard('Penalties', s.penalties), statCard('FIR', `${s.fir}/${s.firOpp}`), statCard('GIR', `${s.gir}/18`), statCard('Status', round.status)].join('');
+  document.getElementById('roundHoleList').innerHTML = round.holes.map((h,i)=>`<div class="item"><div class="row"><strong>Hole ${i+1}</strong><span class="pill ${h.score<=course.holes[i]?'good':h.score===course.holes[i]+1?'warn':'bad'}">${h.score}</span></div><div class="muted">Par ${course.holes[i]} · Putts ${h.putts} · Pen ${h.penalties} · FIR ${h.fir} · GIR ${h.gir}</div><button class="secondary" data-edit-round-hole="${round.id}">Edit round</button></div>`).join('');
+  document.querySelectorAll('[data-edit-round-hole]').forEach(btn=>btn.onclick=()=>editRound(btn.dataset.editRoundHole));
+  setRoute('round-detail');
+}
+
+function populateEntry(round){
+  const course = courseMap()[round.courseId];
+  document.getElementById('entryCourse').innerHTML = state.store.courses.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  document.getElementById('entryCourse').value = round.courseId;
+  document.getElementById('entryTee').value = round.tee;
+  document.getElementById('entryDate').value = round.date;
+  document.getElementById('entryNotes').value = round.notes || '';
+  document.getElementById('entryTitle').textContent = state.editingRoundId ? 'Edit round' : 'New round';
+  renderHoleEntry(round, state.entryHoleIndex, course);
+}
+
+function renderHoleEntry(round, index, course){
+  const hole = round.holes[index];
+  document.getElementById('entryHoleLabel').textContent = index + 1;
+  document.getElementById('scoreVal').textContent = hole.score;
+  document.getElementById('puttsVal').textContent = hole.putts;
+  document.getElementById('penaltiesVal').textContent = hole.penalties;
+  document.getElementById('bunkersVal').textContent = hole.bunkers;
+  document.querySelectorAll('.segmented').forEach(group=>{
+    const key = group.dataset.key;
+    group.querySelectorAll('.segment').forEach(btn=>btn.classList.toggle('active', btn.dataset.value===hole[key]));
+  });
+  const partial = roundSummary(round);
+  document.getElementById('entryPreview').innerHTML = [statCard('Projected score', partial.total), statCard('Putts', partial.putts), statCard('Penalties', partial.penalties), statCard('Current hole par', course.holes[index])].join('');
+}
+
+function currentEntryRound(){ return state.store.rounds.find(r=>r.id===state.editingRoundId); }
+function startNewRound(){
+  const firstCourse = state.store.courses[0].id;
+  const round = newRound(firstCourse);
+  state.store.rounds.unshift(round);
+  state.editingRoundId = round.id;
+  state.entryHoleIndex = 0;
+  saveStore();
+  populateEntry(round);
+  setRoute('entry');
+}
+function editRound(roundId){
+  state.editingRoundId = roundId;
+  state.entryHoleIndex = 0;
+  const round = currentEntryRound();
+  populateEntry(round);
+  setRoute('entry');
+}
+function persistEntryMeta(){
+  const round = currentEntryRound();
+  const oldCourseId = round.courseId;
+  round.courseId = document.getElementById('entryCourse').value;
+  round.tee = document.getElementById('entryTee').value;
+  round.date = document.getElementById('entryDate').value;
+  round.notes = document.getElementById('entryNotes').value;
+  if(oldCourseId !== round.courseId){
+    const pars = courseMap()[round.courseId].holes;
+    round.holes = pars.map((p,i)=> round.holes[i] || emptyHole(p));
+    round.holes = round.holes.slice(0,18).map((h,i)=>({ ...emptyHole(pars[i]), ...h }));
+  }
+}
+function saveCurrentHole(){
+  const round = currentEntryRound();
+  if(!round) return;
+  persistEntryMeta();
+  const hole = round.holes[state.entryHoleIndex];
+  hole.score = +document.getElementById('scoreVal').textContent;
+  hole.putts = +document.getElementById('puttsVal').textContent;
+  hole.penalties = +document.getElementById('penaltiesVal').textContent;
+  hole.bunkers = +document.getElementById('bunkersVal').textContent;
+  document.querySelectorAll('.segmented').forEach(group=>{
+    hole[group.dataset.key] = group.querySelector('.segment.active').dataset.value;
+  });
+  saveStore();
+}
+function moveHole(dir){
+  saveCurrentHole();
+  state.entryHoleIndex = Math.min(17, Math.max(0, state.entryHoleIndex + dir));
+  populateEntry(currentEntryRound());
+}
+function finishRound(){
+  saveCurrentHole();
+  const round = currentEntryRound();
+  round.status = 'complete';
+  saveStore();
+  renderAll();
+  showRound(round.id);
+}
+function saveDraft(){
+  saveCurrentHole();
+  const round = currentEntryRound();
+  round.status = 'in-progress';
+  saveStore();
+  renderAll();
+  setRoute('rounds');
+}
+
+function renderInsights(){
+  const completed = sortedRounds().filter(r=>r.status==='complete');
+  const courseAnal = state.store.courses.map(c=>analyticsByCourse(c.id)).filter(c=>c.rounds.length);
+  const worstCourse = [...courseAnal].sort((a,b)=>b.avgScore-a.avgScore)[0];
+  const bestCourse = [...courseAnal].sort((a,b)=>a.avgScore-b.avgScore)[0];
+  const hardHole = courseAnal.flatMap(c=>c.holes.map(h=>({course:c.course.name,...h}))).sort((a,b)=>b.diff-a.diff)[0];
+  const avgPen = avg(completed.map(r=>roundSummary(r).penalties));
+  const avgGir = avg(completed.map(r=>roundSummary(r).gir));
+  document.getElementById('insightList').innerHTML = [
+    worstCourse ? `<div class="item"><div class="row"><strong>Toughest course</strong><span class="pill bad">focus</span></div><div class="muted">${worstCourse.course.name} is your highest-scoring course at ${worstCourse.avgScore.toFixed(1)} on average.</div></div>` : '',
+    bestCourse ? `<div class="item"><div class="row"><strong>Best scoring course</strong><span class="pill good">strength</span></div><div class="muted">${bestCourse.course.name} is your lowest-scoring course at ${bestCourse.avgScore.toFixed(1)} on average.</div></div>` : '',
+    hardHole ? `<div class="item"><div class="row"><strong>Hardest hole</strong><span class="pill warn">watch</span></div><div class="muted">Hole ${hardHole.hole} at ${hardHole.course} plays ${hardHole.diff.toFixed(1)} over par for you on average.</div></div>` : '',
+    `<div class="item"><div class="row"><strong>Penalty trend</strong><span class="pill warn">watch</span></div><div class="muted">You average ${avgPen.toFixed(1)} penalties per completed round.</div></div>`,
+    `<div class="item"><div class="row"><strong>Approach pressure</strong><span class="pill bad">focus</span></div><div class="muted">You average ${avgGir.toFixed(1)} greens in regulation per round, which suggests approach play is a key improvement area.</div></div>`
+  ].join('');
+  const schema = {
+    Courses:'id, name, city, state, tee_name, rating, slope',
+    CourseHoles:'course_id, hole_number, par, yardage, handicap',
+    Rounds:'id, course_id, date, tee_name, total_score, notes, status',
+    RoundHoles:'round_id, hole_number, score, putts, FIR, fairway_miss, GIR, green_miss, penalties, bunker_shots',
+    Shots:'round_id, hole_number, shot_number, club, lie_start, distance_to_target, lie_end, penalty_flag',
+    Clubs:'club_name, avg_carry, avg_total, longest, shortest, shot_count'
+  };
+  document.getElementById('schemaRows').innerHTML = Object.entries(schema).map(([k,v])=>`<tr><td><strong>${k}</strong></td><td>${v}</td></tr>`).join('');
+}
+
+function renderAll(){
+  renderDashboard();
+  renderCourses();
+  renderRounds();
+  renderInsights();
+  if(state.selectedCourseId) showCourse(state.selectedCourseId);
+  if(state.selectedRoundId) showRound(state.selectedRoundId);
+}
+
+function bindUI(){
+  document.querySelectorAll('.nav button').forEach(btn=>btn.onclick=()=>setRoute(btn.dataset.route));
+  document.getElementById('backCoursesBtn').onclick = ()=>setRoute('courses');
+  document.getElementById('backRoundsBtn').onclick = ()=>setRoute('rounds');
+  document.getElementById('startRoundBtn').onclick = ()=>startNewRound();
+  document.getElementById('prevHoleBtn').onclick = ()=>moveHole(-1);
+  document.getElementById('nextHoleBtn').onclick = ()=>moveHole(1);
+  document.getElementById('saveDraftBtn').onclick = ()=>saveDraft();
+  document.getElementById('finishRoundBtn').onclick = ()=>finishRound();
+  document.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>{
+    const id = btn.dataset.step + 'Val';
+    const el = document.getElementById(id);
+    const next = Math.max(btn.dataset.step==='score'?1:0, (+el.textContent) + (+btn.dataset.dir));
+    el.textContent = next;
+  });
+  document.querySelectorAll('.segmented').forEach(group=>group.querySelectorAll('.segment').forEach(btn=>btn.onclick=()=>{group.querySelectorAll('.segment').forEach(b=>b.classList.remove('active')); btn.classList.add('active');}));
+  document.getElementById('entryCourse').onchange = ()=>{ persistEntryMeta(); populateEntry(currentEntryRound()); saveStore(); };
+  document.getElementById('seedMockBtn').onclick = ()=>{ state.store = deepClone(seedData); state.store.meta={hasMockData:true}; saveStore(); state.selectedCourseId=null; state.selectedRoundId=null; state.editingRoundId=null; renderAll(); setRoute('dashboard'); };
+  document.getElementById('clearUserBtn').onclick = ()=>{ state.store.rounds = state.store.rounds.filter(r=>r.notes==='Mock round'); saveStore(); renderAll(); setRoute('dashboard'); };
+  document.getElementById('clearAllBtn').onclick = ()=>{ state.store = { courses: deepClone(seedData.courses), rounds: [], clubs: deepClone(seedData.clubs), meta:{hasMockData:false} }; saveStore(); state.selectedCourseId=null; state.selectedRoundId=null; state.editingRoundId=null; renderAll(); setRoute('dashboard'); };
+  (function(){const t=document.querySelector('[data-theme-toggle]'),r=document.documentElement;let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';r.setAttribute('data-theme',d);t.onclick=()=>{d=d==='dark'?'light':'dark';r.setAttribute('data-theme',d);renderDashboard();};})();
+}
+
+bindUI();
+renderAll();
+</script>
+</body>
+</html>
